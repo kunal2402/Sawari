@@ -18,7 +18,8 @@
 --t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
 :root[data-theme=dark]{--bg:#0d0f11;--card:#1a1d20;--soft:#282c30;--ink:#f3f5f6;--dim:#a2abb3;--line:#31363b;--go:#0a7d4b;--red:#e5304b;--route:#4d9bff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
-html,body{margin:0;height:var(--H,100%);overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:var(--H,100%);overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+html.tall,html.tall body{overflow:visible}html.up,html.up body{background:var(--card)}
 body{background:var(--bg);color:var(--ink);font:600 16px/1.3 Overpass,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 button,a.b{font:inherit;color:inherit;background:var(--soft);border:0;border-radius:16px;min-height:48px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;touch-action:manipulation}
 button:active,a.b:active{opacity:.6}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--route);outline-offset:2px}
@@ -57,6 +58,7 @@ h3{font-size:18px;margin:20px 0 10px}p{margin:0 0 10px}.dim,small{color:var(--di
 .item img{width:52px;height:52px;object-fit:cover;border-radius:10px;background:var(--soft);flex:none}.item>span{flex:1}
 .item b,.item small,.tile b,.tile small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
 .shelf{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.shelf::-webkit-scrollbar{display:none}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.quick button{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:14px}.quick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.quick b{position:absolute;inset:auto 0 0;padding:26px 10px 8px;text-align:left;font-size:15px;color:#fff;background:linear-gradient(#0000,#000c);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .tile{flex:none;width:124px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:0;background:none;text-align:left;font-size:15px;line-height:1.25}
 .tile img{width:124px;height:124px;object-fit:cover;border-radius:16px;background:var(--soft)}
 #toast{position:absolute;z-index:20;left:50%;transform:translateX(-50%);top:calc(84px + var(--t));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:16px;max-width:88%;text-align:center}
@@ -68,7 +70,7 @@ h3{font-size:18px;margin:20px 0 10px}p{margin:0 0 10px}.dim,small{color:var(--di
 #music{grid-template:minmax(200px,1fr) auto/minmax(0,1fr);gap:8px;padding:10px}#cover{width:100%;height:100%;max-height:340px}
 #meta{height:auto;gap:8px}#now b{-webkit-line-clamp:1;font-size:18px}#find{min-height:44px}#ctl button{min-height:46px}
 #sign{padding:4px 14px}#sign b{font-size:26px}#sign span{font-size:16px;-webkit-line-clamp:1}
-#pre{width:300px}
+#pre{width:300px}.quick{grid-template-columns:repeat(6,minmax(0,1fr))}.quick button:nth-child(n+7){display:none}
 }
 </style>
 </head>
@@ -105,9 +107,9 @@ const P={search:'<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>',play:'<p
 const ic=(n,st='')=>`<svg viewBox="0 0 24 24" aria-hidden="true" style="${st}">${P[n]}</svg>`;
 
 /* ---------- saved on this phone only ---------- */
-const KEY='sawari1',S={home:null,work:null,recent:[],gkey:'',lib:null,last:null};
+const KEY='sawari1',S={home:null,work:null,recent:[],gkey:'',lib:null,last:null,hist:[]};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in S)if(o[k]!=null)S[k]=o[k]}catch{}
-S.recent=S.recent.filter(r=>r.t&&Date.now()-r.t<30*864e5);if(S.lib&&(S.lib.v!==3||Date.now()-S.lib.t>30*864e5))S.lib=null;
+S.recent=S.recent.filter(r=>r.t&&Date.now()-r.t<30*864e5);if(S.lib&&(S.lib.v!==4||Date.now()-S.lib.t>30*864e5))S.lib=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const sess=(k,v)=>{try{if(v===undefined)return JSON.parse(sessionStorage.getItem(KEY+k)||'null');v===null?sessionStorage.removeItem(KEY+k):sessionStorage.setItem(KEY+k,JSON.stringify(v))}catch{return null}};
 let toastT;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4000)};
@@ -235,11 +237,11 @@ function guide(first){
 const NEAR=[['Fuel','gas_station','amenity=fuel'],['Parking','parking','amenity=parking'],['EV charging','electric_vehicle_charging_station','amenity=charging_station'],['Food','restaurant','amenity=restaurant'],['Coffee','cafe','amenity=cafe'],['ATM','atm','amenity=atm'],['Hospital','hospital','amenity=hospital']];
 let hits=[],seq=0,typeT,token=null;
 const moving=()=>speed>3&&!passenger,lockMsg='<p>Typing is off while the car is moving.</p><button class="pass">I am a passenger</button>';
-function sheet(id){for(const s of['mapS','musS'])$(s).hidden=s!==id}
+function sheet(id){for(const s of['mapS','musS'])$(s).hidden=s!==id;document.documentElement.classList.toggle('up',!!id)}
 function mapSheet(){
   sheet('mapS');$('mapS').innerHTML=`<div class="bar">${moving()?`<div style="flex:1">${lockMsg}</div>`:`<form><input id="mq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ${S.gkey?'Google Maps':'places'}" aria-label="Search places"></form>`}<button class="x">Close</button></div>
   <div class="row" style="margin-top:6px">${NEAR.map((n,i)=>`<button data-n="${i}">${n[0]}</button>`).join('')}</div><div id="mr" style="margin-top:10px"></div>
-  <details style="margin-top:28px"><summary class="dim" style="min-height:44px">${S.gkey?'Google map is on':'Turn on Google map, traffic and Google search'}</summary><p class="dim">Paste your own Google Maps key. It stays on this phone.</p><div class="row"><input id="gk" type="password" autocomplete="off" placeholder="${S.gkey?'Key saved':'Google Maps key'}" aria-label="Google Maps key" style="flex:3 1 200px"><button id="gs" class="go">Save</button>${S.gkey?'<button id="gx">Remove</button>':''}</div></details>`;
+  <details ${S.gkey?'':'open'} style="margin-top:20px"><summary class="dim" style="min-height:44px">${S.gkey?'Google map is on':'Connect Google Maps'}</summary><p class="dim">Paste your Google Maps key to replace this map with Google's, with live traffic and Google search. The key stays on this phone.</p><div class="row"><input id="gk" type="password" autocomplete="off" placeholder="${S.gkey?'Key saved':'Google Maps key'}" aria-label="Google Maps key" style="flex:3 1 200px"><button id="gs" class="go">Save</button>${S.gkey?'<button id="gx">Remove</button>':''}</div></details>`;
   const v=$('mapS');v.querySelector('.x').onclick=()=>sheet();v.querySelector('.pass')?.addEventListener('click',()=>{passenger=true;mapSheet()});
   v.querySelector('form')?.addEventListener('submit',e=>{e.preventDefault();$('mq').blur();find($('mq').value.trim())});if($('mq')){$('mq').oninput=e=>{clearTimeout(typeT);typeT=setTimeout(()=>find(e.target.value.trim()),400)};$('mq').focus()}
   v.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>near(NEAR[b.dataset.n]));
@@ -280,51 +282,66 @@ const plain=t=>new DOMParser().parseFromString(String(t||''),'text/html').docume
 const why=e=>/accessNotConfigured/.test(e.message)?'Turn on YouTube Data API v3 in your Google project.':/quota/i.test(e.message)?'Google daily limit reached. Try tomorrow.':'Could not reach your library. Sign in again.',fatal=e=>/quota|401|accessNotConfigured/i.test(e.message);
 /* a track is [video id, title, artist, channel id, 1 if it is a plain song with cover art] */
 async function tracks(id,pages=4,n=50){let a=[],t='';for(let i=0;i<pages;i++){const d=await api('playlistItems',{part:'snippet',playlistId:id,maxResults:n,...(t&&{pageToken:t})});a.push(...d.items.filter(x=>x.snippet?.resourceId?.videoId&&!/^(Private|Deleted) video$/.test(x.snippet.title)).map(({snippet:s})=>[s.resourceId.videoId,s.title,by(s.videoOwnerChannelTitle),s.videoOwnerChannelId||'',/ - Topic$/.test(s.videoOwnerChannelTitle||'')?1:0]));t=d.nextPageToken;if(!t)break}return a}
+/* YouTube keeps one liked list for everything, so keep only tracks that are music */
+async function musicOnly(lists){const ask=[...new Set(lists.flat().filter(x=>!x[4]).map(x=>x[0]))],ok=new Set;
+  for(let i=0;i<ask.length;i+=50)(await api('videos',{part:'snippet',id:ask.slice(i,i+50).join(','),maxResults:50})).items.forEach(v=>v.snippet.categoryId==='10'&&ok.add(v.id));
+  return lists.map(l=>l.filter(x=>x[4]||ok.has(x[0])))}
+const asTrack=({id,snippet:s})=>[id.videoId,plain(s.title),by(plain(s.channelTitle)),s.channelId,/ - Topic$/.test(s.channelTitle)?1:0];
+const norm=t=>t.toLowerCase().replace(/[([].*$/,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 async function sync(){const tell=t=>{wait=t;musicBody()},soft=async f=>{try{return await f()}catch(e){if(fatal(e))throw e;return[]}};
-  try{tell('Loading your songs');const liked=await soft(()=>tracks('LL',10)),lists=[];let ps=[],t='';
+  try{tell('Loading your songs');let liked=await soft(()=>tracks('LL',20)),ps=[],raw=[],t='';
     for(let i=0;i<3;i++){const d=await soft(()=>api('playlists',{part:'snippet',mine:'true',maxResults:50,...(t&&{pageToken:t})}));ps.push(...(d.items||[]));t=d.nextPageToken;if(!t)break}
-    for(const[i,p]of ps.entries()){tell(`Loading playlist ${i+1} of ${ps.length}`);const tr=await soft(()=>tracks(p.id));if(tr.length)lists.push({name:p.snippet.title,tr})}
-    tell('Finding suggestions');const all=[...liked,...lists.flatMap(l=>l.tr)],have=new Set(all.map(x=>x[0])),titles=new Set(all.map(x=>x[1].toLowerCase())),n={};
-    all.forEach(x=>{if(x[3])n[x[3]]=(n[x[3]]||0)+1+x[4]*2});const top=Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,14),more=[];
-    for(const c of top)more.push((await soft(()=>tracks('UU'+c.slice(2),1,15))).filter(x=>!have.has(x[0])&&!titles.has(x[1].toLowerCase())&&!/#shorts|teaser|trailer/i.test(x[1])).slice(0,5));
-    const sug=[];for(let i=0;i<5;i++)more.forEach(m=>m[i]&&sug.push(m[i]));sug.sort((a,b)=>b[4]-a[4]);
-    S.lib={v:3,t:Date.now(),liked,lists,sug};save();tell('');toast('Your library is ready')}catch(e){tell('');toast(why(e))}}
+    for(const[i,p]of ps.entries()){tell(`Loading playlist ${i+1} of ${ps.length}`);raw.push(await soft(()=>tracks(p.id)))}
+    tell('Keeping only the music');[liked,...raw]=await musicOnly([liked,...raw]);
+    const lists=raw.map((tr,i)=>({name:ps[i].snippet.title,tr})).filter(l=>l.tr.length),all=[...liked,...lists.flatMap(l=>l.tr)];
+    /* favourite artists: plain songs count most, recent likes count more */
+    const n={},nm={};all.forEach((x,i)=>{if(!x[2]||/^release$|various artists/i.test(x[2]))return;const k=x[2].toLowerCase();nm[k]=x[2];n[k]=(n[k]||0)+(x[4]?3:.5)*(1+1/(1+i/40))});
+    S.hist.forEach(x=>{const k=x[2].toLowerCase();if(k in n)n[k]+=2});
+    const top=Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,8),have=new Set(all.map(x=>x[0])),names=new Set(all.map(x=>norm(x[1]))),sug=[];
+    for(const[i,k]of top.entries()){tell(`Finding songs like ${nm[k]} (${i+1} of ${top.length})`);
+      const got=await soft(async()=>(await api('search',{part:'snippet',type:'video',videoCategoryId:'10',videoEmbeddable:'true',maxResults:40,regionCode:'IN',q:nm[k]+' topic'})).items.filter(x=>x.id?.videoId).map(asTrack));
+      const seen=new Set,fit=x=>{const q=norm(x[1]);return!have.has(x[0])&&!names.has(q)&&!seen.has(q)&&seen.add(q)&&!/#shorts|teaser|trailer|jukebox/i.test(x[1])};
+      let tr=got.filter(x=>x[4]).filter(fit);if(tr.length<4)tr=[...tr,...got.filter(x=>!x[4]).filter(fit)];if(tr.length)sug.push({name:nm[k],tr:tr.slice(0,14)})}
+    S.lib={v:4,t:Date.now(),liked,lists,sug};picks=null;save();tell('');toast('Your music is ready')}catch(e){tell('');toast(why(e))}}
 async function songSearch(q){if(!q)return;foundQ=q;
   if(!tok){if(nav)return toast('Google sign-in timed out. Refreshing it restarts Sawari, so end the route first.');sess('-want',q);return signIn(!!S.lib)}
   wait='Searching';musicBody();try{const d=await api('search',{part:'snippet',type:'video',videoCategoryId:'10',videoEmbeddable:'true',maxResults:30,regionCode:'IN',q});
-    found=d.items.filter(x=>x.id?.videoId).map(({id,snippet:s})=>[id.videoId,plain(s.title),by(plain(s.channelTitle)),s.channelId,/ - Topic$/.test(s.channelTitle)?1:0]).sort((a,b)=>b[4]-a[4])}
+    found=d.items.filter(x=>x.id?.videoId).map(asTrack).sort((a,b)=>b[4]-a[4])}
   catch(e){if(/401/.test(e.message)){tok=null;sess('-t',null);wait='';return songSearch(q)}toast(why(e))}wait='';musicBody()}
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ---------- music sheet ---------- */
-let open1=null,typed='';
-function musicSheet(){sheet('musS');open1=null;typed='';$('musS').innerHTML=`<div class="bar">${moving()?`<div style="flex:1">${lockMsg}</div>`:'<form><input id="sq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search songs" aria-label="Search songs"></form>'}<button class="x">Close</button></div><div id="mb"></div>`;
+let open1=null,typed='',picks=null;
+function musicSheet(){sheet('musS');open1=null;typed='';$('musS').innerHTML=`<div class="bar">${moving()?`<div style="flex:1">${lockMsg}</div>`:'<form><input id="sq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search songs" aria-label="Search songs"></form>'}<button class="x">Close</button></div><a class="b" id="ym" style="width:100%;margin-top:4px" href="https://music.youtube.com/">Open my real YouTube Music (no ads)</a><div id="mb"></div>`;$("ym").onclick=()=>{if(playing)yp?.pauseVideo?.()};
   const v=$('musS');v.querySelector('.x').onclick=()=>sheet();v.querySelector('.pass')?.addEventListener('click',()=>{passenger=true;musicSheet()});
   v.querySelector('form')?.addEventListener('submit',e=>{e.preventDefault();$('sq').blur();typed='';songSearch($('sq').value.trim())});if($('sq'))$('sq').oninput=e=>{typed=e.target.value.trim();found=null;open1=null;musicBody()};musicBody()}
 const rows=(tr,k)=>tr.map((x,i)=>`<button class="item" data-${k}="${i}"><img src="${art(x[0])}" alt="" loading="lazy"><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`).join('');
 function musicBody(){const b=$('mb'),L=S.lib;if(!b)return;const on=(k,f)=>b.querySelectorAll(`[data-${k}]`).forEach(e=>e.onclick=()=>f(+e.dataset[k]));
   if(wait){b.innerHTML=`<p class="dim" style="padding:20px 0">${esc(wait)}</p>`;return}
   if(!L){b.innerHTML='<p style="margin-top:10px">Sign in to bring in your YouTube Music songs and playlists.</p><button id="in" class="go">Sign in with Google</button>';$('in').onclick=()=>signIn();return}
-  if(typed){const w=typed.toLowerCase(),seen=new Set,m=[...L.liked,...L.lists.flatMap(l=>l.tr),...L.sug].filter(x=>(x[1]+' '+x[2]).toLowerCase().includes(w)&&!seen.has(x[0])&&seen.add(x[0])).slice(0,8);
+  if(typed){const w=typed.toLowerCase(),seen=new Set,m=[...L.liked,...L.lists.flatMap(l=>l.tr),...L.sug.flatMap(l=>l.tr)].filter(x=>(x[1]+' '+x[2]).toLowerCase().includes(w)&&!seen.has(x[0])&&seen.add(x[0])).slice(0,8);
     b.innerHTML=`<button class="item" id="all">${ic('search')}<span><b>Search YouTube Music for "${esc(typed)}"</b></span></button>`+rows(m,'m');$('all').onclick=()=>{const q=typed;$('sq')?.blur();typed='';songSearch(q)};on('m',i=>play(m,i));return}
   if(found){b.innerHTML=`<h3>Results for "${esc(foundQ)}"</h3>`+(rows(found,'s')||'<p class="dim">Nothing found.</p>');on('s',i=>play(found,i));return}
   if(open1){b.innerHTML=`<h3>${esc(open1.name)}</h3><div class="row"><button id="bk">Back</button><button id="pl" class="go">Play</button><button id="sh">Shuffle</button></div><div style="margin-top:8px">${rows(open1.tr,'o')}</div>`;$('bk').onclick=()=>{open1=null;musicBody()};$('pl').onclick=()=>play(open1.tr,0);$('sh').onclick=()=>play(mix(open1.tr),0);on('o',i=>play(open1.tr,i));return}
   const own=[{name:'Liked songs',tr:L.liked},...L.lists].filter(l=>l.tr.length),tile=(k,i,x,a,c)=>`<button class="tile" data-${k}="${i}"><img src="${art(x)}" alt="" loading="lazy"><span><b>${esc(a)}</b><small>${esc(c)}</small></span></button>`;
-  b.innerHTML=(L.sug.length?`<h3>Suggested for you</h3><div class="shelf">${L.sug.slice(0,40).map((x,i)=>tile('g',i,x[0],x[1],x[2])).join('')}</div>`:'')+`<h3>Your playlists</h3><div class="shelf">${own.map((l,i)=>tile('l',i,l.tr[0][0],l.name,l.tr.length+(l.tr.length===1?' song':' songs'))).join('')}</div>`
-    +`<h3>Liked songs</h3>${rows(L.liked.slice(0,30),'k')}<div class="row" style="margin-top:20px"><button id="rf">Refresh library</button><button id="so">Sign out</button></div>`;
-  on('g',i=>play(L.sug,i));on('l',i=>{open1=own[i];musicBody();$('musS').scrollTop=0});on('k',i=>play(L.liked,i));$('rf').onclick=()=>tok?sync():signIn();
-  $('so').onclick=()=>{if(tok)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(tok),{method:'POST',mode:'no-cors'}).catch(()=>{});tok=found=null;sess('-t',null);S.lib=S.last=null;save();musicBody()}}
+  const shelf=(h,k,tr)=>tr.length?`<h3>${esc(h)}</h3><div class="shelf">${tr.map((x,i)=>tile(k,i,x[0],x[1],x[2])).join('')}</div>`:'';
+  if(!picks){const m=mix(L.liked.filter(x=>x[4]).slice(0,80)),g=mix(L.sug.flatMap(l=>l.tr.slice(0,5)));picks=[];for(let i=0;picks.length<9&&i<20;i++){if(m[i])picks.push(m[i]);if(g[i]&&picks.length<9)picks.push(g[i])}}
+  b.innerHTML=(picks.length?`<h3>Quick picks</h3><div class="quick">${picks.map((x,i)=>`<button data-q="${i}"><img src="${art(x[0])}" alt=""><b>${esc(x[1])}</b></button>`).join('')}</div>`:'')
+    +shelf('Played in Sawari','h',S.hist)+L.sug.map((l,i)=>shelf('More like '+l.name,'g'+i,l.tr)).join('')
+    +`<h3>Your playlists</h3><div class="shelf">${own.map((l,i)=>tile('l',i,l.tr[0][0],l.name,l.tr.length+(l.tr.length===1?' song':' songs'))).join('')}</div><h3>Liked songs</h3>${rows(L.liked.slice(0,30),'k')}<div class="row" style="margin-top:20px"><button id="rf">Refresh library</button><button id="so">Sign out</button></div>`;
+  on('q',i=>play(picks,i));on('h',i=>play(S.hist,i));L.sug.forEach((l,j)=>on('g'+j,i=>play(l.tr,i)));on('l',i=>{open1=own[i];musicBody();$('musS').scrollTop=0});on('k',i=>play(L.liked,i));$('rf').onclick=()=>tok?sync():signIn();
+  $('so').onclick=()=>{if(tok)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(tok),{method:'POST',mode:'no-cors'}).catch(()=>{});tok=found=picks=null;sess('-t',null);S.lib=S.last=null;S.hist=[];save();musicBody()}}
 
 /* ---------- player: YouTube's own embedded player, shown as the cover ---------- */
 let yp=null,ready=null,queue=[],at=0,playing=false,tapped=false,fails=0;
-function play(tr,i,quiet){queue=tr.slice(0,300);at=Math.min(i,queue.length-1);if(!queue[at])return;fails=0;if(!quiet)sheet();cue(!quiet)}
+function play(tr,i,quiet){tr=[...tr];queue=tr.slice(0,300);at=Math.min(i,queue.length-1);if(!queue[at])return;fails=0;if(!quiet)sheet();cue(!quiet)}
 function yt(){return ready||(ready=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=ok;const e=document.createElement('script');e.src='https://www.youtube.com/iframe_api';e.onerror=()=>{ready=null;no()};document.head.append(e)}))}
 async function cue(auto){const x=queue[at];S.last={q:queue.slice(Math.max(0,at-10),at+60),i:Math.min(at,10)};save();shown();
   if(yp?.loadVideoById){auto&&tapped?yp.loadVideoById(x[0]):(yp.cueVideoById(x[0]),auto&&yp.playVideo());return}
   if(yp)return;try{await yt()}catch{return toast('YouTube did not load. Check your connection.')}if(yp)return;
   $('cover').innerHTML='<div id="yp"></div>';const first=queue[at][0];yp=new YT.Player('yp',{width:'100%',height:'100%',videoId:first,playerVars:{playsinline:1,controls:0,rel:0,iv_load_policy:3,origin:location.origin},events:{
     onReady:()=>{if(queue[at][0]!==first)yp.cueVideoById(queue[at][0]);if(auto){yp.playVideo();setTimeout(()=>{if(!tapped)toast('Tap the cover once to start')},1500)}},
-    onStateChange:e=>{if(e.data===1){tapped=true;fails=0}playing=e.data===1||e.data===3;if(e.data===0)step(1);shown()},
+    onStateChange:e=>{if(e.data===1){tapped=true;fails=0;const x=queue[at];if(S.hist[0]?.[0]!==x[0]){S.hist=[x,...S.hist.filter(y=>y[0]!==x[0])].slice(0,30);save()}}playing=e.data===1||e.data===3;if(e.data===0)step(1);shown()},
     onError:()=>{if(++fails<8){toast('That song cannot play here. Skipping.');step(1)}else toast('These songs cannot play outside YouTube.')}}})}
 function step(d){if(!queue.length)return;at=(at+d+queue.length)%queue.length;cue(true)}
 function shown(){const x=queue[at];$('now').innerHTML=x?`<b>${esc(x[1])}</b><span>${esc(x[2])}</span>`:'<b>Nothing playing</b><span></span>';$('pp').innerHTML=ic(playing?'pause':'play')}
@@ -334,7 +351,8 @@ async function demo(){sim=1;onFix([77.2195,28.6328],0,150,5,Date.now());await go
 
 /* ---------- start ---------- */
 /* iPhone Home Screen apps report a viewport one status bar too short, which leaves a dead band at the bottom */
-function fit(){const land=innerWidth>innerHeight,full=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),gap=full-innerHeight;document.documentElement.style.setProperty('--H',navigator.standalone&&gap>0&&gap<80?full+'px':'100%')}
+function fit(){const land=innerWidth>innerHeight,full=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),gap=full-innerHeight;const tall=navigator.standalone&&gap>0&&gap<80,d=document.documentElement;d.classList.toggle('tall',!!tall);d.style.setProperty('--H',tall?full+'px':'100%')}
+addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)});
 fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,350));
 $('ask').innerHTML=ic('search')+(S.gkey?'Search Google Maps':'Where to?');$('ask').onclick=mapSheet;$('find').innerHTML=ic('search')+'Songs';$('find').onclick=()=>{found=null;musicSheet()};
 $('cover').innerHTML=ic('note');$('pv').innerHTML=ic('prev');$('nx').innerHTML=ic('next');$('pv').onclick=()=>yp?.getCurrentTime?.()>5?yp.seekTo(0,true):step(-1);$('nx').onclick=()=>step(1);
