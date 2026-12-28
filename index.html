@@ -20,7 +20,7 @@
 :root[data-theme=dark]{--bg:#0d0f11;--card:#1a1d20;--ink:#f3f5f6;--dim:#a2abb3;--line:#31363b;--go:#0a7d4b;--red:#e5304b;--route:#4d9bff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:var(--H,100%);overflow:hidden;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:600 16px/1.35 Overpass,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 button,a.b{font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px;min-height:48px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;touch-action:manipulation}
 button:active,a.b:active{opacity:.65}
@@ -32,7 +32,7 @@ h2{font-size:24px;line-height:1.1;margin:0 0 12px}h3{font-size:17px;margin:20px 
 small,.dim{color:var(--dim);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-#app{position:fixed;inset:0;display:grid;gap:10px;padding:calc(8px + var(--t)) 10px max(8px,var(--b));grid-template:minmax(0,1fr) auto 66px/minmax(0,1fr)}
+#app{position:absolute;top:0;left:0;right:0;height:var(--H,100%);display:grid;gap:10px;padding:calc(8px + var(--t)) 10px max(8px,var(--b));grid-template:minmax(0,1fr) auto 66px/minmax(0,1fr)}
 #mapbox{grid-area:1/1;position:relative;overflow:hidden;background:var(--line);border-radius:28px;isolation:isolate}
 #map,#gmap{position:absolute;inset:0}#gmap{visibility:hidden}.g #gmap{visibility:visible}
 #panel{grid-area:2/1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -60,7 +60,7 @@ small,.dim{color:var(--dim);font-size:14px}
 .yt #yt{display:block}.yt #trip{display:none}.yt #panel{grid-template-columns:minmax(0,1fr)}.yt #media{padding:10px;gap:6px}
 .yt #mRow{display:flex;align-items:center;gap:8px}.yt #mName{flex:1;font-size:16px;padding-left:6px}.yt #mBtn button{flex:none;width:52px}
 
-#top{position:absolute;z-index:2;inset:calc(10px + var(--t)) 10px auto;display:grid;gap:8px;pointer-events:none}
+#top{position:absolute;z-index:2;inset:10px 10px auto;display:grid;gap:8px;pointer-events:none}
 #top>*{pointer-events:auto}
 #sign{background:var(--sign);color:#fff;border-radius:12px;border:2px solid #fff;outline:2px solid var(--sign);padding:8px 14px;display:flex;gap:14px;align-items:center;text-align:left}
 #sign svg{width:50px;height:50px;stroke-width:2.6}
@@ -76,7 +76,8 @@ small,.dim{color:var(--dim);font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
 .opts button{border:2px solid var(--line);min-height:52px}.opts button[aria-pressed=true]{border-color:var(--route)}
 #toast{position:absolute;z-index:9;left:50%;transform:translateX(-50%);top:calc(124px + var(--t));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;max-width:88%;text-align:center}
-.maplibregl-ctrl-attrib{font-size:10px!important}
+.maplibregl-ctrl-attrib{font-size:10px!important}[data-theme=dark] .maplibregl-ctrl-attrib.maplibregl-compact{background-color:#8a949c}
+.seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 0}.view .seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}.seg button{border-radius:20px;min-height:44px;padding:4px 14px}
 .puck{width:40px;height:40px}.puck svg{width:40px;height:40px;fill:var(--route);stroke:#fff;stroke-width:1.8}
 
 .list{display:grid;gap:8px;margin-top:12px}
@@ -133,7 +134,7 @@ small,.dim{color:var(--dim);font-size:14px}
   <aside id="panel">
     <div id="media" class="card"><div id="yt"></div>
       <div id="mRow"><div id="mName">Not playing</div><div id="mBtn"><button id="mPlay" aria-label="Play or pause"></button><button id="mNext" aria-label="Next"></button><button id="mClose" aria-label="Close YouTube player" hidden></button></div></div>
-      <button id="mYT" class="go">Play YT Music</button></div>
+      <button id="mYT" class="go">Pick music</button><a id="mApp" class="b" style="background:var(--bg)" href="https://music.youtube.com/">Open YT Music</a></div>
     <div id="trip" class="card"><div><b id="tA">0</b>average</div><div><b id="tT">0:00</b>driving</div><div><b id="tD">0.0</b><span id="tDu">km</span></div></div>
   </aside>
   <nav id="rail"><div id="info"><b id="clock"></b><span id="wx">Waiting for GPS</span></div></nav>
@@ -172,7 +173,7 @@ const ic=(n,st='')=>`<svg viewBox="0 0 24 24" aria-hidden="true" style="${st}">$
 
 /* ---------- saved on this phone only ---------- */
 const KEY='sawari1';
-const S={theme:'auto',units:'km',limit:80,voice:true,side:'right',sosNum:'112',home:null,work:null,recent:[],favs:[],contacts:[],park:null,days:{},country:'IN',yt:[],ytLast:null,gkey:'',ycid:'',lib:null};
+const S={theme:'auto',units:'km',limit:80,voice:true,side:'right',sosNum:'112',home:null,work:null,recent:[],favs:[],contacts:[],park:null,days:{},country:'IN',yt:[],ytLast:null,gkey:'',ycid:'',lib:null,ytMode:'app'};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 let toastT;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4000)};
@@ -205,6 +206,7 @@ function initMap(){
     const el=document.createElement('div');el.className='puck';el.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2l8 19-8-4-8 4z"/></svg>';
     puck=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'});
     map.on('style.load',()=>{brighten();drawRoute()});
+    map.once('idle',()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');a?.classList.remove('maplibregl-compact-show');a?.removeAttribute('open')});
     for(const e of ['dragstart','zoomstart','rotatestart'])map.on(e,ev=>{if(ev.originalEvent){follow=false;$('recenter').hidden=false}});
     new ResizeObserver(()=>map.resize()).observe($('mapbox'));
   }catch(e){map=null;toast('The map could not load. Check your connection.')}
@@ -426,12 +428,13 @@ function quick(){for(const [b,k] of [['qHome','home'],['qWork','work']]){$(b).hi
 const au=$('audio');let stations=[],cur=null,wantPlay=false;
 const COUNTRIES=[['IN','India'],['US','United States'],['GB','United Kingdom'],['AE','UAE'],['CA','Canada'],['AU','Australia'],['SG','Singapore'],['DE','Germany'],['FR','France']];
 function vMusic(){
-  const T=[['home','Home'],['search','Search'],['radio','Radio'],['links','Links']],head=`<div class="tabs">${T.map(t=>`<button data-k="${t[0]}" aria-pressed="${t[0]===mTab}">${t[1]}</button>`).join('')}<a class="b" style="flex:none;border-radius:24px" href="youtubemusic://">Open YT Music</a></div>`;
+  const T=[['home','Home'],['search','Search'],['radio','Radio'],['links','Links']],head=`<div class="tabs">${T.map(t=>`<button data-k="${t[0]}" aria-pressed="${t[0]===mTab}">${t[1]}</button>`).join('')}<a class="b" style="flex:none;border-radius:24px" href="https://music.youtube.com/">Open YT Music</a></div>${mTab==='radio'?'':`<div class="seg"><span class="dim">Play in</span><button data-w="app" aria-pressed="${S.ytMode==='app'}">YT Music app</button><button data-w="here" aria-pressed="${S.ytMode!=='app'}">Sawari, with ads</button></div>`}`;
   const v=$('v-music');
   if(mTab==='radio')v.innerHTML=head+`<div class="row" style="margin-top:8px"><select id="rC" style="flex:1 1 140px" aria-label="Country">${COUNTRIES.map(c=>`<option value="${c[0]}" ${c[0]===S.country?'selected':''}>${c[1]}</option>`).join('')}</select><input id="rQ" type="search" placeholder="Station name" aria-label="Station name" style="flex:2 1 180px"></div><div class="list" id="rL"></div>`;
   else if(mTab==='links')v.innerHTML=head+`<p style="margin-top:8px">For albums and playlists made by others: in YT Music tap Share, Copy link, then paste it here.</p><div class="row"><input id="yL" type="url" inputmode="url" placeholder="Paste a YT Music or YouTube link" aria-label="YouTube link" style="flex:3 1 220px"><input id="yN" placeholder="Name it" aria-label="Playlist name" style="flex:1 1 110px"><button id="yA" class="go">Add</button></div>
   <div class="list" id="yS">${S.yt.map((y,i)=>`<div><button data-y="${i}" aria-label="Play ${esc(y.name)}">${ic('play')}</button><span>${esc(y.name)}<small>${y.list?'Playlist':'Song'}</small></span><button data-d="${i}">Remove</button></div>`).join('')}</div>`;
   else v.innerHTML=head+'<div id="yLib"></div>';
+  v.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.ytMode=b.dataset.w;if(S.ytMode==='app'&&ytOn)ytClose();save();media();vMusic()});
   v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{mTab=b.dataset.k;open1=null;vMusic()});
   if(mTab==='radio'){
     $('rC').onchange=e=>{S.country=e.target.value;save();radio()};
@@ -440,8 +443,8 @@ function vMusic(){
   }else if(mTab==='links'){
     $('yA').onclick=()=>{const y=ytParse($('yL').value);if(!y)return toast('That does not look like a YouTube link.');
       if(/^(LM|LL|WL)$/.test(y.list||''))return toast('Your liked songs are on the Home tab.');
-      y.name=$('yN').value.trim()||(y.list?'Playlist ':'Song ')+(S.yt.length+1);S.yt.push(y);save();vMusic();ytOpen(y)};
-    $('yS').querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>ytOpen(S.yt[b.dataset.y]));
+      y.name=$('yN').value.trim()||(y.list?'Playlist ':'Song ')+(S.yt.length+1);S.yt.push(y);save();vMusic();playPick(y)};
+    $('yS').querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>playPick(S.yt[b.dataset.y]));
     $('yS').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.yt.splice(+b.dataset.d,1);save();vMusic()});
   }else yLib();
 }
@@ -463,7 +466,7 @@ function play(s){if(ytOn)ytClose();cur=s;wantPlay=true;au.src=s.url;au.play().ca
   try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Sawari radio'});navigator.mediaSession.setActionHandler('nexttrack',skip);navigator.mediaSession.setActionHandler('pause',stop);navigator.mediaSession.setActionHandler('play',()=>play(cur))}catch{}media()}
 function stop(){wantPlay=false;au.pause();au.removeAttribute('src');au.load();media()}
 async function skip(){if(!stations.length)await radio();const l=S.favs.length>1?S.favs:stations;if(l.length)play(l[(l.findIndex(s=>s.id===cur?.id)+1)%l.length])}
-function media(){$('mName').textContent=ytOn?ytName:cur?cur.name:'Not playing';$('mPlay').innerHTML=ic((ytOn?ytPlaying:wantPlay)?'pause':'play');$('mClose').hidden=!ytOn;$('mYT').hidden=ytOn||wantPlay;rlist()}
+function media(){const ext=S.ytMode==='app'&&!ytOn&&!wantPlay;sess();$('mBtn').hidden=ext;$('mApp').hidden=!ext;$('mName').textContent=ytOn?ytName:ext?(extName||'YT Music'):cur?cur.name:'Not playing';$('mPlay').innerHTML=ic((ytOn?ytPlaying:wantPlay)?'pause':'play');$('mClose').hidden=!ytOn;$('mYT').hidden=ytOn||wantPlay;rlist()}
 
 /* ---------- YouTube, through its official embedded player ---------- */
 let yp=null,ytOn=false,ytPlaying=false,ytName='',ytAPI=null,ytFails=0,ytRun=0,ytTapped=false,yRunOf=0,yCur=null;
@@ -527,7 +530,7 @@ async function ySync(){
     const soft=async f=>{try{return await f()}catch(e){if(fatal(e))throw e;return[]}};
     const liked=await soft(()=>yTracks('LL',10));
     const pls=await soft(()=>yAll('playlists',{part:'snippet',mine:'true'},3)),lists=[];
-    for(const[i,p]of pls.entries()){tell(`Loading playlist ${i+1} of ${pls.length}`);const tr=await soft(()=>yTracks(p.id));if(tr.length)lists.push({name:p.snippet.title,tr})}
+    for(const[i,p]of pls.entries()){tell(`Loading playlist ${i+1} of ${pls.length}`);const tr=await soft(()=>yTracks(p.id));if(tr.length)lists.push({name:p.snippet.title,id:p.id,tr})}
     tell('Loading artists');
     const subs=await soft(()=>yAll('subscriptions',{part:'snippet',mine:'true',order:'relevance'},4)),artists=[];
     for(let i=0;i<subs.length;i+=50){const part=subs.slice(i,i+50),d=await soft(async()=>(await yAPI('channels',{part:'topicDetails',id:part.map(x=>x.snippet.resourceId.channelId).join(','),maxResults:50})).items||[]);
@@ -548,8 +551,16 @@ async function ySearch(q){
   catch(e){if(/HTTP 401|authError/i.test(e.message)){ytok=null;try{sessionStorage.removeItem(KEY+'-t')}catch{}syncing='';return ySearch(q)}toast(yWhy(e))}
   syncing='';if($('yLib'))yLib();
 }
+/* Hand a pick to the real YT Music app, where Premium applies: no ads, and it keeps playing behind Sawari. */
+let extName='';
+function playPick(y){
+  if(S.ytMode!=='app')return ytOpen(y);
+  if(wantPlay)stop();if(ytOn)ytClose();extName=y.name;media();show('drive');
+  const v=y.vid||y.ids?.[0],q=new URLSearchParams({...(v&&{v}),...(y.list&&{list:y.list})});
+  const a=document.createElement('a');a.rel='noopener';a.href='https://music.youtube.com/'+(y.chan?'channel/'+y.chan:(v?'watch?':'playlist?')+q);document.body.append(a);a.click();a.remove();
+}
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const from=(name,tr,i=0)=>ytOpen({name,ids:[...tr.slice(i),...tr.slice(0,i)].map(x=>x[0]).slice(0,200)});
+const from=(name,tr,i=0,list)=>playPick({name:S.ytMode==='app'?tr[i][1]:name,list:S.ytMode==='app'?list:undefined,ids:[...tr.slice(i),...tr.slice(0,i)].map(x=>x[0]).slice(0,200)});
 const songs=(tr,k)=>tr.map((x,i)=>`<button class="song" data-${k}="${i}"><img src="${art(x[0])}" alt="" loading="lazy"><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`).join('');
 const on=(sel,f)=>$('yLib').querySelectorAll(sel).forEach(b=>b.onclick=()=>f(+Object.values(b.dataset)[0]));
 let picks=null;
@@ -566,9 +577,9 @@ function yLib(){
   if(!L){box.innerHTML='<p style="margin-top:10px">Sign in to load your liked songs, playlists and artists.</p><button id="yIn" class="go">Sign in with Google</button>';$('yIn').onclick=()=>ySignIn();return}
   if(open1){
     box.innerHTML=`<div class="hd"><button id="yB">Back</button><h2>${esc(open1.name)}</h2></div><div class="row"><button id="yP" class="go">Play</button><button id="yM">Shuffle</button></div><div style="margin-top:8px">${songs(open1.tr,'o')}</div>`;
-    $('yB').onclick=()=>{open1=null;yLib()};$('yP').onclick=()=>from(open1.name,open1.tr);$('yM').onclick=()=>from(open1.name,mix(open1.tr));on('[data-o]',i=>from(open1.name,open1.tr,i));return;
+    $('yB').onclick=()=>{open1=null;yLib()};$('yP').onclick=()=>from(open1.name,open1.tr,0,open1.id);$('yM').onclick=()=>from(open1.name,mix(open1.tr),0,open1.id);on('[data-o]',i=>from(open1.name,open1.tr,i,open1.id));return;
   }
-  const own=[{name:'Liked songs',tr:L.liked},...L.lists].filter(l=>l.tr.length);
+  const own=[{name:'Liked songs',id:'LM',tr:L.liked},...L.lists].filter(l=>l.tr.length);
   picks=picks||mix(own.flatMap(l=>l.tr).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i)).slice(0,20);
   const tile=(k,i,img,a,b,c='')=>`<button class="tile ${c}" data-${k}="${i}">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:''}</span></button>`;
   const shelf=(t,h)=>h?`<h3>${t}</h3><div class="shelf">${h}</div>`:'';
@@ -578,7 +589,7 @@ function yLib(){
     +shelf('Trending music',L.top.map((x,i)=>tile('t',i,art(x[0]),x[1],x[2])).join(''))
     +`<div class="row" style="margin-top:18px"><button id="yIn">Refresh library</button><button id="yOut">Remove from phone</button></div>`;
   on('[data-q]',i=>from('Your picks',picks,i));on('[data-l]',i=>{open1=own[i];yLib();$('v-music').scrollTop=0});
-  on('[data-a]',i=>ytOpen({name:L.artists[i].name,list:'UU'+L.artists[i].id.slice(2)}));on('[data-t]',i=>from('Trending',L.top,i));
+  on('[data-a]',i=>playPick(S.ytMode==='app'?{name:L.artists[i].name,chan:L.artists[i].id}:{name:L.artists[i].name,list:'UU'+L.artists[i].id.slice(2)}));on('[data-t]',i=>from('Trending',L.top,i));
   $('yIn').onclick=()=>{picks=null;ytok?ySync():ySignIn()};
   $('yOut').onclick=()=>{if(ytok)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(ytok),{method:'POST',mode:'no-cors'}).catch(()=>{});ytok=picks=found=open1=null;foundQ='';try{sessionStorage.removeItem(KEY+'-t')}catch{}S.lib=null;if(S.ytLast?.ids)S.ytLast=null;save();yLib()};
 }
@@ -649,6 +660,10 @@ async function startSim(){
 function stopSim(){if(!sim)return;clearInterval(sim.t);sim=null;trip.m=trip.s=0;trip.last=null;speed=0;pos=null;puck?.remove();endNav();panel();$('wx').textContent='Waiting for GPS';lastWx=0;geo()}
 
 /* ---------- shell ---------- */
+/* iPhone Home Screen apps report a viewport one status bar too short, which leaves a dead band at the bottom */
+function fit(){const land=innerWidth>innerHeight,full=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),gap=full-innerHeight;
+  document.documentElement.style.setProperty('--H',navigator.standalone&&gap>0&&gap<80?full+'px':'100%')}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,350));
 const TABS=[['drive','Drive','map'],['music','Music','music'],['apps','Apps','apps'],['more','More','more'],['sos','SOS','sos']];
 $('rail').insertAdjacentHTML('afterbegin',TABS.map(t=>`<button data-v="${t[0]}" class="${t[0]}" aria-pressed="false">${ic(t[2])}${t[1]}</button>`).join(''));
 $('rail').onclick=e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)};
@@ -661,7 +676,9 @@ $('mYT').onclick=()=>{mTab='home';show('music')};
 const tick=()=>$('clock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});tick();setInterval(tick,5000);
 $('mClose').innerHTML=ic('x');$('mClose').onclick=ytClose;
 $('mPlay').onclick=()=>ytOn?(ytPlaying?yp?.pauseVideo?.():yp?.playVideo?.()):wantPlay?stop():cur?play(cur):S.favs[0]?play(S.favs[0]):show('music');$('mNext').onclick=()=>ytOn?yp?.nextVideo?.():skip();$('mNext').innerHTML=ic('next');
-function begin(){$('start').hidden=true;try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}awake();if(S.ytLast)ytOpen(S.ytLast,true)}
+/* let spoken directions dip other apps' music instead of stopping it */
+function sess(){try{navigator.audioSession.type=S.ytMode==='app'&&!wantPlay&&!ytOn?'transient':'playback'}catch{}}
+function begin(){sess();$('start').hidden=true;try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}awake();sess();if(S.ytLast&&S.ytMode!=='app')ytOpen(S.ytLast,true)}
 $('begin').onclick=()=>{begin();geo()};$('demo').onclick=()=>{begin();startSim()};
 apply();initMap();gLoad();quick();media();panel();show('drive');
 if(yReturn()){begin();geo();show('music')}
