@@ -476,6 +476,8 @@ function ytClose(){ytRun++;try{yp?.destroy()}catch{}yp=null;ytOn=ytPlaying=false
 
 /* ---------- the person's own YouTube library, read-only, through Google sign-in ----------
    The access token lives in memory only and lapses in about an hour. Playlists are kept on the phone for 30 days at most. */
+/* A client ID is public by design; Google only honours it for this site's own address. */
+const YCID='69368451599-17utvuc7aoavljd6boaevn2ug2m4vhv9.apps.googleusercontent.com';if(!S.ycid)S.ycid=YCID;
 const YSCOPE='https://www.googleapis.com/auth/youtube.readonly',HERE=location.origin+location.pathname.replace(/index\.html$/,'');
 let ytok=null,syncing='';
 if(S.lib&&Date.now()-S.lib.t>30*864e5){S.lib=null;save()}
@@ -510,10 +512,10 @@ function yLib(){
   const L=S.lib?.lists||[];
   $('yLib').innerHTML=syncing?`<p class="dim">${esc(syncing)}</p>`:!S.ycid?`<p class="dim">Sign in with Google to see your own playlists and likes. It needs a one-time client ID from your Google Cloud project.</p>
     <p class="dim">Redirect address to enter there: <span style="user-select:text;-webkit-user-select:text">${esc(HERE)}</span></p><div class="row"><input id="yC" placeholder="Paste client ID" autocomplete="off" aria-label="Google client ID" style="flex:3 1 220px"><button id="yCS" class="go">Save</button></div>`
-   :`<div class="row"><button id="yIn" class="go">${S.lib?'Refresh library':'Sign in with Google'}</button><button id="yOut">Remove</button></div><div class="list">${L.map((l,i)=>`<div><button data-l="${i}" aria-label="Play ${esc(l.name)}">${ic('play')}</button><span>${esc(l.name)}<small>${l.ids.length} songs</small></span><button data-m="${i}">Shuffle</button></div>`).join('')}</div>`;
+   :`<div class="row"><button id="yIn" class="go">${S.lib?'Refresh library':'Sign in with Google'}</button>${S.lib?'<button id="yOut">Remove from phone</button>':''}</div><div class="list">${L.map((l,i)=>`<div><button data-l="${i}" aria-label="Play ${esc(l.name)}">${ic('play')}</button><span>${esc(l.name)}<small>${l.ids.length} songs</small></span><button data-m="${i}">Shuffle</button></div>`).join('')}</div>`;
   if($('yCS'))$('yCS').onclick=()=>{const c=$('yC').value.trim();if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(c))return toast('A client ID ends in .apps.googleusercontent.com');S.ycid=c;save();yLib()};
   if($('yIn'))$('yIn').onclick=ySignIn;
-  if($('yOut'))$('yOut').onclick=()=>{if(ytok)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(ytok),{method:'POST',mode:'no-cors'}).catch(()=>{});ytok=null;S.ycid='';S.lib=null;if(S.ytLast?.ids)S.ytLast=null;save();yLib()};
+  if($('yOut'))$('yOut').onclick=()=>{if(ytok)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(ytok),{method:'POST',mode:'no-cors'}).catch(()=>{});ytok=null;S.ycid=YCID;S.lib=null;if(S.ytLast?.ids)S.ytLast=null;save();yLib()};
   $('yLib').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>ytOpen(L[b.dataset.l]));
   $('yLib').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const l=L[b.dataset.m];ytOpen({name:l.name,ids:mix(l.ids)})});
 }
