@@ -86,6 +86,13 @@ small,.dim{color:var(--dim);font-size:14px}
 .list>div button,.list>div select{background:var(--bg);width:auto}.list>div input{width:120px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .grid>*{flex-direction:column;min-height:88px;padding:10px 6px;gap:6px;text-align:center;font-size:15px}
+.tabs{display:flex;gap:8px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}.tabs button{flex:none;border-radius:24px}.view .tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.shelf{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}.shelf::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
+.view .tile{flex:none;width:124px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:0;background:none;text-align:left;font-size:15px;line-height:1.25;border-radius:14px}
+.tile img,.tile .ph{width:124px;height:124px;object-fit:cover;border-radius:14px;background:var(--line)}.tile.round img{border-radius:50%}.tile.round{text-align:center}
+.tile b,.tile small,.song b,.song small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+.view .song{display:flex;width:100%;justify-content:flex-start;gap:12px;padding:4px 0;background:none;text-align:left;min-height:60px}.song img{width:52px;height:52px;object-fit:cover;border-radius:10px;background:var(--line);flex:none}.song span{flex:1}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.hd h2{flex:1;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .week{display:flex;gap:8px;align-items:flex-end;height:96px;margin:8px 0}.week div{flex:1;text-align:center;font-size:13px;color:var(--dim)}.week i{display:block;background:var(--go);border-radius:5px 5px 0 0;min-height:2px}
 
 #start{position:fixed;inset:0;z-index:20;background:#00663b;color:#fff;display:grid;place-content:center;padding:calc(16px + var(--t)) calc(24px + var(--r)) calc(16px + var(--b)) calc(24px + var(--l));gap:12px;overflow:auto}
@@ -418,21 +425,24 @@ function quick(){for(const [b,k] of [['qHome','home'],['qWork','work']]){$(b).hi
 const au=$('audio');let stations=[],cur=null,wantPlay=false;
 const COUNTRIES=[['IN','India'],['US','United States'],['GB','United Kingdom'],['AE','UAE'],['CA','Canada'],['AU','Australia'],['SG','Singapore'],['DE','Germany'],['FR','France']];
 function vMusic(){
-  const L=[['Spotify','spotify://'],['Apple Music','music://'],['YouTube Music','youtubemusic://'],['Podcasts','podcasts://']];
-  $('v-music').innerHTML=`<h2>Music</h2><div class="row">${L.map(l=>`<a class="b" href="${l[1]}">${l[0]}</a>`).join('')}</div>
-  <h3>Your YouTube library</h3><div id="yLib"></div>
-  <h3>Add by link</h3><div class="row"><input id="yL" type="url" inputmode="url" placeholder="Paste a YT Music or YouTube link" aria-label="YouTube link" style="flex:3 1 220px"><input id="yN" placeholder="Name it" aria-label="Playlist name" style="flex:1 1 110px"><button id="yA" class="go">Add</button></div>
-  <div class="list" id="yS">${S.yt.map((y,i)=>`<div><button data-y="${i}" aria-label="Play ${esc(y.name)}">${ic('play')}</button><span>${esc(y.name)}<small>${y.list?'Playlist':'Song'}</small></span><button data-d="${i}">Remove</button></div>`).join('')||'<p class="dim">In YT Music, open a public or unlisted playlist, tap Share, then Copy link.</p>'}</div>
-  <h3>Radio</h3><div class="row"><select id="rC" style="flex:1 1 140px" aria-label="Country">${COUNTRIES.map(c=>`<option value="${c[0]}" ${c[0]===S.country?'selected':''}>${c[1]}</option>`).join('')}</select><input id="rQ" type="search" placeholder="Station name" aria-label="Station name" style="flex:2 1 180px"></div><div class="list" id="rL"></div>`;
-  yLib();
-  $('yA').onclick=()=>{const y=ytParse($('yL').value);if(!y)return toast('That does not look like a YouTube link.');
-    if(/^(LM|LL|WL)$/.test(y.list||''))return toast('Liked songs are private. Copy them into an unlisted playlist first.');
-    y.name=$('yN').value.trim()||(y.list?'Playlist ':'Song ')+(S.yt.length+1);S.yt.push(y);save();vMusic();ytOpen(y)};
-  $('yS').querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>ytOpen(S.yt[b.dataset.y]));
-  $('yS').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.yt.splice(+b.dataset.d,1);save();vMusic()});
-  $('rC').onchange=e=>{S.country=e.target.value;save();radio()};
-  $('rQ').oninput=()=>{clearTimeout(typeT);typeT=setTimeout(radio,500)};
-  stations.length?rlist():radio();
+  const T=[['home','Home'],['search','Search'],['radio','Radio'],['links','Links']],head=`<div class="tabs">${T.map(t=>`<button data-k="${t[0]}" aria-pressed="${t[0]===mTab}">${t[1]}</button>`).join('')}<a class="b" style="flex:none;border-radius:24px" href="youtubemusic://">Open YT Music</a></div>`;
+  const v=$('v-music');
+  if(mTab==='radio')v.innerHTML=head+`<div class="row" style="margin-top:8px"><select id="rC" style="flex:1 1 140px" aria-label="Country">${COUNTRIES.map(c=>`<option value="${c[0]}" ${c[0]===S.country?'selected':''}>${c[1]}</option>`).join('')}</select><input id="rQ" type="search" placeholder="Station name" aria-label="Station name" style="flex:2 1 180px"></div><div class="list" id="rL"></div>`;
+  else if(mTab==='links')v.innerHTML=head+`<p style="margin-top:8px">For albums and playlists made by others: in YT Music tap Share, Copy link, then paste it here.</p><div class="row"><input id="yL" type="url" inputmode="url" placeholder="Paste a YT Music or YouTube link" aria-label="YouTube link" style="flex:3 1 220px"><input id="yN" placeholder="Name it" aria-label="Playlist name" style="flex:1 1 110px"><button id="yA" class="go">Add</button></div>
+  <div class="list" id="yS">${S.yt.map((y,i)=>`<div><button data-y="${i}" aria-label="Play ${esc(y.name)}">${ic('play')}</button><span>${esc(y.name)}<small>${y.list?'Playlist':'Song'}</small></span><button data-d="${i}">Remove</button></div>`).join('')}</div>`;
+  else v.innerHTML=head+'<div id="yLib"></div>';
+  v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{mTab=b.dataset.k;open1=null;vMusic()});
+  if(mTab==='radio'){
+    $('rC').onchange=e=>{S.country=e.target.value;save();radio()};
+    $('rQ').oninput=()=>{clearTimeout(typeT);typeT=setTimeout(radio,500)};
+    stations.length?rlist():radio();
+  }else if(mTab==='links'){
+    $('yA').onclick=()=>{const y=ytParse($('yL').value);if(!y)return toast('That does not look like a YouTube link.');
+      if(/^(LM|LL|WL)$/.test(y.list||''))return toast('Your liked songs are on the Home tab.');
+      y.name=$('yN').value.trim()||(y.list?'Playlist ':'Song ')+(S.yt.length+1);S.yt.push(y);save();vMusic();ytOpen(y)};
+    $('yS').querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>ytOpen(S.yt[b.dataset.y]));
+    $('yS').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.yt.splice(+b.dataset.d,1);save();vMusic()});
+  }else yLib();
 }
 let rseq=0;
 async function radio(){
@@ -455,13 +465,16 @@ async function skip(){if(!stations.length)await radio();const l=S.favs.length>1?
 function media(){$('mName').textContent=ytOn?ytName:cur?cur.name:'Not playing';$('mPlay').innerHTML=ic((ytOn?ytPlaying:wantPlay)?'pause':'play');$('mClose').hidden=!ytOn;$('mYT').hidden=ytOn||wantPlay;rlist()}
 
 /* ---------- YouTube, through its official embedded player ---------- */
-let yp=null,ytOn=false,ytPlaying=false,ytName='',ytAPI=null,ytFails=0,ytRun=0;
+let yp=null,ytOn=false,ytPlaying=false,ytName='',ytAPI=null,ytFails=0,ytRun=0,ytTapped=false,yRunOf=0,yCur=null;
 function ytParse(t){try{const u=new URL(t.trim().match(/https?:\/\/\S+/)?.[0]||'https://'+t.trim());if(!/(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname))return null;
   const ok=v=>/^[\w-]{2,64}$/.test(v||'')?v:null,list=ok(u.searchParams.get('list')),vid=ok(u.searchParams.get('v')||(u.hostname.endsWith('youtu.be')?u.pathname.slice(1):u.pathname.match(/^\/(?:shorts|live)\/([\w-]+)/)?.[1]));
   return list||vid?{list,vid}:null}catch{return null}}
 function ytLoad(){return ytAPI||(ytAPI=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=ok;const e=document.createElement('script');e.src='https://www.youtube.com/iframe_api';e.onerror=()=>{ytAPI=null;no()};document.head.append(e)}))}
 async function ytOpen(y,quiet){
   const run=++ytRun;if(wantPlay)stop();
+  if(yp&&ytOn&&ytTapped){ytRun=yRunOf;yCur=y;ytFails=0;ytName=y.name;S.ytLast=y;save();
+    try{y.ids?yp.loadPlaylist(y.ids):y.list?yp.loadPlaylist({listType:'playlist',list:y.list}):yp.loadVideoById(y.vid);media();if(!quiet)show('drive');return}catch{}}
+  yRunOf=run;yCur=y;ytTapped=false;ytRun=run;
   try{yp?.destroy()}catch{}yp=null;$('yt').innerHTML='<div id="ytp"></div>';
   ytOn=true;ytPlaying=false;ytFails=0;ytName=y.name;S.ytLast=y;save();$('app').classList.add('yt');media();if(!quiet)show('drive');
   try{await ytLoad()}catch{if(run===ytRun){toast('YouTube did not load. Check your connection.');ytClose()}return}
@@ -469,55 +482,104 @@ async function ytOpen(y,quiet){
   const v={playsinline:1,rel:0,origin:location.origin};if(y.list){v.listType='playlist';v.list=y.list}
   yp=new YT.Player('ytp',{width:'100%',height:'100%',videoId:y.vid||y.ids?.[0],playerVars:v,events:{
     onReady:()=>{if(run!==ytRun)return;if(y.ids)yp.cuePlaylist(y.ids);if(!quiet)toast('Tap the player to start')},
-    onStateChange:e=>{if(run!==ytRun)return;ytPlaying=e.data===1||e.data===3;if(e.data===1){ytFails=0;if(wantPlay)stop();ytName=yp.getVideoData?.().title||y.name}media()},
-    onError:()=>{if(run!==ytRun)return;if((y.list||y.ids)&&++ytFails<8){toast('That track cannot play here. Skipping.');yp.nextVideo()}else toast('YouTube will not play this link here. Check that it is public or unlisted.')}}});
+    onStateChange:e=>{if(run!==ytRun)return;ytPlaying=e.data===1||e.data===3;if(e.data===1){ytFails=0;ytTapped=true;if(wantPlay)stop();ytName=yp.getVideoData?.().title||yCur.name}media()},
+    onError:()=>{if(run!==ytRun)return;if((yCur.list||yCur.ids)&&++ytFails<8){toast('That track cannot play here. Skipping.');yp.nextVideo()}else toast('YouTube will not play this link here. Check that it is public or unlisted.')}}});
 }
 function ytClose(){ytRun++;try{yp?.destroy()}catch{}yp=null;ytOn=ytPlaying=false;S.ytLast=null;save();$('yt').innerHTML='';$('app').classList.remove('yt');media()}
 
 /* ---------- the person's own YouTube library, read-only, through Google sign-in ----------
-   The access token lives in memory only and lapses in about an hour. Playlists are kept on the phone for 30 days at most. */
+   The access token stays in this session only and lapses in about an hour. Playlists are kept on the phone for 30 days at most. */
 /* A client ID is public by design; Google only honours it for this site's own address. */
 const YCID='69368451599-17utvuc7aoavljd6boaevn2ug2m4vhv9.apps.googleusercontent.com';if(!S.ycid)S.ycid=YCID;
 const YSCOPE='https://www.googleapis.com/auth/youtube.readonly',HERE=location.origin+location.pathname.replace(/index\.html$/,'');
-let ytok=null,syncing='';
-if(S.lib&&Date.now()-S.lib.t>30*864e5){S.lib=null;save()}
-function ySignIn(){
+let ytok=null,syncing='',mTab='home',open1=null,found=null,foundQ='';
+try{const k=JSON.parse(sessionStorage.getItem(KEY+'-t')||'null');if(k&&k.x>Date.now())ytok=k.t}catch{}
+if(S.lib&&(S.lib.v!==2||Date.now()-S.lib.t>30*864e5)){S.lib=null;save()}
+function ySignIn(quiet){
   if(!S.ycid)return;const st=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
   try{localStorage.setItem(KEY+'-state',st)}catch{return toast('Sign-in needs storage. Turn off Private Browsing.')}
-  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:S.ycid,redirect_uri:HERE,response_type:'token',scope:YSCOPE,state:st,prompt:'select_account'});
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:S.ycid,redirect_uri:HERE,response_type:'token',scope:YSCOPE,state:st,prompt:quiet===true?'none':'select_account'});
 }
 function yReturn(){
   if(!/[#&](access_token|error)=/.test(location.hash))return false;
   const q=new URLSearchParams(location.hash.slice(1));let st=null;try{st=localStorage.getItem(KEY+'-state');localStorage.removeItem(KEY+'-state')}catch{}
   history.replaceState(null,'',HERE);
   if(!st||q.get('state')!==st){toast('Sign-in did not match. Try again.');return true}
+  let want=null;try{want=JSON.parse(sessionStorage.getItem(KEY+'-want')||'null');sessionStorage.removeItem(KEY+'-want')}catch{}
   if(q.get('error')||!q.get('access_token')){toast('Google sign-in was cancelled.');return true}
-  ytok=q.get('access_token');ySync();return true;
+  ytok=q.get('access_token');try{sessionStorage.setItem(KEY+'-t',JSON.stringify({t:ytok,x:Date.now()+(+q.get('expires_in')||3600)*1000-6e4}))}catch{}
+  if(want){mTab='search';ySearch(want)}else ySync();return true;
 }
 async function yAPI(path,par){const r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams(par),{headers:{Authorization:'Bearer '+ytok}});
   if(!r.ok){let m='';try{m=(await r.json()).error?.errors?.[0]?.reason||''}catch{}throw Error(m||'HTTP '+r.status)}return r.json()}
-async function yTracks(id){let ids=[],tok='';for(let i=0;i<4;i++){const d=await yAPI('playlistItems',{part:'snippet',playlistId:id,maxResults:50,...(tok&&{pageToken:tok})});
-  ids.push(...d.items.filter(x=>x.snippet?.resourceId?.videoId&&!/^(Private|Deleted) video$/.test(x.snippet.title)).map(x=>x.snippet.resourceId.videoId));tok=d.nextPageToken;if(!tok)break}return ids}
+const plain=t=>new DOMParser().parseFromString(String(t||''),'text/html').documentElement.textContent;
+const art=id=>'https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/mqdefault.jpg';
+const by=n=>String(n||'').replace(/ - Topic$/,'');
+async function yTracks(id,pages=4){let tr=[],tok='';for(let i=0;i<pages;i++){const d=await yAPI('playlistItems',{part:'snippet',playlistId:id,maxResults:50,...(tok&&{pageToken:tok})});
+  tr.push(...d.items.filter(x=>x.snippet?.resourceId?.videoId&&!/^(Private|Deleted) video$/.test(x.snippet.title)).map(x=>[x.snippet.resourceId.videoId,x.snippet.title,by(x.snippet.videoOwnerChannelTitle)]));tok=d.nextPageToken;if(!tok)break}return tr}
+async function yAll(path,par,pages){let a=[],tok='';for(let i=0;i<pages;i++){const d=await yAPI(path,{...par,maxResults:50,...(tok&&{pageToken:tok})});a.push(...d.items);tok=d.nextPageToken;if(!tok)break}return a}
+const fatal=e=>/quota|HTTP 401|authError|accessNotConfigured/i.test(e.message);
+const yWhy=e=>/accessNotConfigured/.test(e.message)?'Turn on YouTube Data API v3 in your Google project.':/quota/i.test(e.message)?'Google daily limit reached. Try tomorrow.':'Could not reach your library. Sign in again.';
 async function ySync(){
-  const say2=t=>{syncing=t;if($('yLib'))yLib()};say2('Loading your playlists');
+  const tell=t=>{syncing=t;if($('yLib'))yLib()};tell('Loading your library');
   try{
-    let all=[{id:'LL',snippet:{title:'Liked'}}],tok='';
-    for(let i=0;i<3;i++){const d=await yAPI('playlists',{part:'snippet',mine:'true',maxResults:50,...(tok&&{pageToken:tok})});all.push(...d.items);tok=d.nextPageToken;if(!tok)break}
-    const lists=[];for(const[i,p]of all.entries()){say2(`Loading ${i+1} of ${all.length}`);try{const ids=await yTracks(p.id);if(ids.length)lists.push({name:p.snippet.title,ids})}catch(e){if(/quota|HTTP 401|authError/i.test(e.message))throw e}}
-    S.lib={t:Date.now(),lists};save();say2('');toast(lists.length?lists.length+' playlists loaded':'No playlists found on this account');
-  }catch(e){say2('');toast(/accessNotConfigured/.test(e.message)?'Turn on YouTube Data API v3 in your Google project.':/quota/i.test(e.message)?'Google daily limit reached. Try tomorrow.':/channelNotFound/.test(e.message)?'This account has no YouTube channel.':'Could not load your library. Sign in again.')}
+    const soft=async f=>{try{return await f()}catch(e){if(fatal(e))throw e;return[]}};
+    const liked=await soft(()=>yTracks('LL',10));
+    const pls=await soft(()=>yAll('playlists',{part:'snippet',mine:'true'},3)),lists=[];
+    for(const[i,p]of pls.entries()){tell(`Loading playlist ${i+1} of ${pls.length}`);const tr=await soft(()=>yTracks(p.id));if(tr.length)lists.push({name:p.snippet.title,tr})}
+    tell('Loading artists');
+    const subs=await soft(()=>yAll('subscriptions',{part:'snippet',mine:'true',order:'relevance'},4)),artists=[];
+    for(let i=0;i<subs.length;i+=50){const part=subs.slice(i,i+50),d=await soft(async()=>(await yAPI('channels',{part:'topicDetails',id:part.map(x=>x.snippet.resourceId.channelId).join(','),maxResults:50})).items||[]);
+      const ok=new Set(d.filter(c=>(c.topicDetails?.topicCategories||[]).some(u=>/music/i.test(u))).map(c=>c.id));
+      artists.push(...part.filter(x=>ok.has(x.snippet.resourceId.channelId)).map(x=>({name:by(x.snippet.title),id:x.snippet.resourceId.channelId,pic:x.snippet.thumbnails?.medium?.url||x.snippet.thumbnails?.default?.url||''})))}
+    tell('Loading what is trending');
+    const top=(await soft(async()=>(await yAPI('videos',{part:'snippet',chart:'mostPopular',videoCategoryId:'10',regionCode:S.country,maxResults:30})).items)).map(v=>[v.id,v.snippet.title,by(v.snippet.channelTitle)]);
+    S.lib={v:2,t:Date.now(),liked,lists,artists,top};save();tell('');toast('Your library is ready');
+  }catch(e){tell('');toast(yWhy(e))}
+}
+async function ySearch(q){
+  if(!q)return;foundQ=q;
+  if(!ytok&&navOn)return toast('Google sign-in timed out. Refreshing it restarts Sawari, so end the route first.');
+  if(!ytok){try{sessionStorage.setItem(KEY+'-want',JSON.stringify(q))}catch{}return ySignIn(!!S.lib)}
+  found=null;syncing='Searching';if($('yLib'))yLib();
+  try{const d=await yAPI('search',{part:'snippet',type:'video',videoCategoryId:'10',videoEmbeddable:'true',maxResults:25,regionCode:S.country,q});
+    found=d.items.filter(x=>x.id?.videoId).map(x=>[x.id.videoId,plain(x.snippet.title),by(plain(x.snippet.channelTitle))])}
+  catch(e){if(/HTTP 401|authError/i.test(e.message)){ytok=null;try{sessionStorage.removeItem(KEY+'-t')}catch{}syncing='';return ySearch(q)}toast(yWhy(e))}
+  syncing='';if($('yLib'))yLib();
 }
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const from=(name,tr,i=0)=>ytOpen({name,ids:[...tr.slice(i),...tr.slice(0,i)].map(x=>x[0]).slice(0,200)});
+const songs=(tr,k)=>tr.map((x,i)=>`<button class="song" data-${k}="${i}"><img src="${art(x[0])}" alt="" loading="lazy"><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`).join('');
+const on=(sel,f)=>$('yLib').querySelectorAll(sel).forEach(b=>b.onclick=()=>f(+Object.values(b.dataset)[0]));
+let picks=null;
 function yLib(){
-  const L=S.lib?.lists||[];
-  $('yLib').innerHTML=syncing?`<p class="dim">${esc(syncing)}</p>`:!S.ycid?`<p class="dim">Sign in with Google to see your own playlists and likes. It needs a one-time client ID from your Google Cloud project.</p>
-    <p class="dim">Redirect address to enter there: <span style="user-select:text;-webkit-user-select:text">${esc(HERE)}</span></p><div class="row"><input id="yC" placeholder="Paste client ID" autocomplete="off" aria-label="Google client ID" style="flex:3 1 220px"><button id="yCS" class="go">Save</button></div>`
-   :`<div class="row"><button id="yIn" class="go">${S.lib?'Refresh library':'Sign in with Google'}</button>${S.lib?'<button id="yOut">Remove from phone</button>':''}</div><div class="list">${L.map((l,i)=>`<div><button data-l="${i}" aria-label="Play ${esc(l.name)}">${ic('play')}</button><span>${esc(l.name)}<small>${l.ids.length} songs</small></span><button data-m="${i}">Shuffle</button></div>`).join('')}</div>`;
-  if($('yCS'))$('yCS').onclick=()=>{const c=$('yC').value.trim();if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(c))return toast('A client ID ends in .apps.googleusercontent.com');S.ycid=c;save();yLib()};
-  if($('yIn'))$('yIn').onclick=ySignIn;
-  if($('yOut'))$('yOut').onclick=()=>{if(ytok)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(ytok),{method:'POST',mode:'no-cors'}).catch(()=>{});ytok=null;S.ycid=YCID;S.lib=null;if(S.ytLast?.ids)S.ytLast=null;save();yLib()};
-  $('yLib').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>ytOpen(L[b.dataset.l]));
-  $('yLib').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const l=L[b.dataset.m];ytOpen({name:l.name,ids:mix(l.ids)})});
+  const L=S.lib,box=$('yLib');if(!box)return;
+  if(syncing){box.innerHTML=`<p class="dim" style="padding:20px 0">${esc(syncing)}</p>`;return}
+  if(mTab==='search'){
+    const moving=speed>3&&!passenger;
+    box.innerHTML=(moving?'<p>Typing is off while the car is moving.</p><button id="yPass">I am a passenger</button>':`<form id="yF" class="row"><input id="yQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Songs, artists, albums" aria-label="Search songs" value="${esc(foundQ)}" style="flex:1 1 200px"><button class="go" style="flex:none">Search</button></form>`)
+      +`<div style="margin-top:10px">${found?songs(found,'s')||'<p class="dim">Nothing found.</p>':''}</div>`;
+    if(moving)$('yPass').onclick=()=>{passenger=true;yLib()};else $('yF').onsubmit=e=>{e.preventDefault();$('yQ').blur();ySearch($('yQ').value.trim())};
+    on('[data-s]',i=>from(found[i][1],found,i));return;
+  }
+  if(!L){box.innerHTML='<p style="margin-top:10px">Sign in to load your liked songs, playlists and artists.</p><button id="yIn" class="go">Sign in with Google</button>';$('yIn').onclick=()=>ySignIn();return}
+  if(open1){
+    box.innerHTML=`<div class="hd"><button id="yB">Back</button><h2>${esc(open1.name)}</h2></div><div class="row"><button id="yP" class="go">Play</button><button id="yM">Shuffle</button></div><div style="margin-top:8px">${songs(open1.tr,'o')}</div>`;
+    $('yB').onclick=()=>{open1=null;yLib()};$('yP').onclick=()=>from(open1.name,open1.tr);$('yM').onclick=()=>from(open1.name,mix(open1.tr));on('[data-o]',i=>from(open1.name,open1.tr,i));return;
+  }
+  const own=[{name:'Liked songs',tr:L.liked},...L.lists].filter(l=>l.tr.length);
+  picks=picks||mix(own.flatMap(l=>l.tr).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i)).slice(0,20);
+  const tile=(k,i,img,a,b,c='')=>`<button class="tile ${c}" data-${k}="${i}">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:''}</span></button>`;
+  const shelf=(t,h)=>h?`<h3>${t}</h3><div class="shelf">${h}</div>`:'';
+  box.innerHTML=shelf('Picks from your library',picks.map((x,i)=>tile('q',i,art(x[0]),x[1],x[2])).join(''))
+    +shelf('Your playlists',own.map((l,i)=>tile('l',i,art(l.tr[0][0]),l.name,l.tr.length+(l.tr.length===1?' song':' songs'))).join(''))
+    +shelf('Artists you follow',L.artists.map((x,i)=>tile('a',i,x.pic,x.name,'','round')).join(''))
+    +shelf('Trending music',L.top.map((x,i)=>tile('t',i,art(x[0]),x[1],x[2])).join(''))
+    +`<div class="row" style="margin-top:18px"><button id="yIn">Refresh library</button><button id="yOut">Remove from phone</button></div>`;
+  on('[data-q]',i=>from('Your picks',picks,i));on('[data-l]',i=>{open1=own[i];yLib();$('v-music').scrollTop=0});
+  on('[data-a]',i=>ytOpen({name:L.artists[i].name,list:'UU'+L.artists[i].id.slice(2)}));on('[data-t]',i=>from('Trending',L.top,i));
+  $('yIn').onclick=()=>{picks=null;ytok?ySync():ySignIn()};
+  $('yOut').onclick=()=>{if(ytok)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(ytok),{method:'POST',mode:'no-cors'}).catch(()=>{});ytok=picks=found=open1=null;foundQ='';try{sessionStorage.removeItem(KEY+'-t')}catch{}S.lib=null;if(S.ytLast?.ids)S.ytLast=null;save();yLib()};
 }
 
 /* ---------- apps ---------- */
@@ -594,7 +656,7 @@ function show(v){for(const k in V)$('v-'+k).hidden=k!==v;V[v]?.();$('rail').quer
 function apply(){$('app').classList.toggle('left',S.side==='left');theme()}
 $('where').innerHTML=ic('search')+'Where to?';$('where').onclick=()=>show('search');
 $('recenter').onclick=()=>{follow=true;$('recenter').hidden=true;camera(true)};
-$('mYT').onclick=()=>S.yt[0]&&!S.lib?ytOpen(S.yt[0]):show('music');
+$('mYT').onclick=()=>{mTab='home';show('music')};
 const tick=()=>$('clock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});tick();setInterval(tick,5000);
 $('mClose').innerHTML=ic('x');$('mClose').onclick=ytClose;
 $('mPlay').onclick=()=>ytOn?(ytPlaying?yp?.pauseVideo?.():yp?.playVideo?.()):wantPlay?stop():cur?play(cur):S.favs[0]?play(S.favs[0]):show('music');$('mNext').onclick=()=>ytOn?yp?.nextVideo?.():skip();$('mNext').innerHTML=ic('next');
